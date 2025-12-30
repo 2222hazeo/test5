@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Svelte Todo App</title>
+    <script type="module">
+        import { mount, flushSync } from 'https://unpkg.com/svelte@5/dist/index.mjs';
+        import { compile } from 'https://unpkg.com/svelte@5/dist/compiler.mjs';
+
+        const source = `
+        <script>
+            let newItem = $state("");
+            let items = $state([
+                {name:"にんじん",judge:false},
+                {name:"たまねぎ",judge:false}
+            ]);
+            function addItem() {
+                if (newItem.trim()==="") return;
+                const newObj={name:newItem,judge:false}
+                items.push(newObj);
+                newItem=""
+            }
+            let completed=$derived(
+                items.reduce((count,item)=>item.judge? count+1:count,0)
+            )
+        <\/script>
+
+        <input type="text" bind:value={newItem} placeholder="type here">
+
+        <button onclick={addItem}>追加</button>
+            <hr>
+            <p>
+                total:{items.length} / checked:{completed}
+            </p>
+        <ul>
+            {#each items as item}
+                <li>
+                    <label>
+                        <input type="checkbox" bind:checked={item.judge}/>
+                        <span class:done={item.judge}>{item.name}</span>
+                    </label>
+                </li>
+            {/each}
+        </ul>
+
+        <style>
+            .done { text-decoration: line-through; color: gray; }
+            :global(body) { background-color: lightcyan; font-family: sans-serif; padding: 20px; }
+            input[type="text"] { padding: 5px; border-radius: 4px; border: 1px solid #ccc; }
+            button { padding: 5px 15px; cursor: pointer; }
+            ul { list-style: none; padding: 0; }
+            li { margin: 5px 0; }
+        </style>
+        `;
+
+        async function init() {
+            const { js } = compile(source, { runes: true });
+            const blob = new Blob([js.code], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+            const { default: App } = await import(url);
+            
+            mount(App, {
+                target: document.getElementById('app')
+            });
+        }
+
+        init();
+    </script>
+</head>
+<body>
+    <div id="app"></div>
+</body>
+</html>
